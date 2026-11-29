@@ -1,9 +1,3 @@
--- XUANTAM | PET SIM 99 FIX LAG + WHITE SCREEN & 3D RENDER + SINGLE HUD
-if getgenv().XuantamPS99FixLoaded then
-    return
-end
-getgenv().XuantamPS99FixLoaded = true
-
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -36,7 +30,7 @@ local function DestroyOldGui(name)
     end
 end
 
-for _, name in ipairs({ "XuantamFixLagUI", "XuantamToggleUI", "XuantamWhiteScreen", "PumpkinCatches_Leaderboard_HUD" }) do
+for _, name in ipairs({ "XuantamFixLagUI", "XuantamToggleUI", "XuantamWhiteScreen", "PumpkinCatches_Leaderboard_HUD", "TopSeller_Leaderboard_HUD" }) do
     DestroyOldGui(name)
 end
 
@@ -111,7 +105,7 @@ end
 getgenv().SetDisableRender3D = SetDisableRender3D
 
 -- ==========================================
--- ĐỌC DỮ LIỆU BẢNG XẾP HẠNG
+-- ĐỌC DỮ LIỆU BẢNG XẾP HẠNG (SQUISHY - MYSTERYSTORESALES)
 -- ==========================================
 local function FormatCommas(value, fallback)
     if type(value) ~= "number" or value ~= value or value == math.huge or value == -math.huge then
@@ -141,7 +135,7 @@ end
 
 local Library = ReplicatedStorage:FindFirstChild("Library")
 local LeaderboardCmds = SafeRequire(Library, "Client", "LeaderboardCmds")
-local PumpkinContestsUtil = SafeRequire(Library, "Util", "PumpkinContestsUtil")
+local MysteryStoreBoard = SafeRequire(Library, "Util", "MysteryStoreBoard")
 
 local function GetLeaderboardData(customBoardId)
     if not Library then
@@ -150,13 +144,13 @@ local function GetLeaderboardData(customBoardId)
     if not LeaderboardCmds then
         LeaderboardCmds = SafeRequire(Library, "Client", "LeaderboardCmds")
     end
-    if not PumpkinContestsUtil then
-        PumpkinContestsUtil = SafeRequire(Library, "Util", "PumpkinContestsUtil")
+    if not MysteryStoreBoard then
+        MysteryStoreBoard = SafeRequire(Library, "Util", "MysteryStoreBoard")
     end
 
     local boardId = customBoardId
-        or (PumpkinContestsUtil and PumpkinContestsUtil.BOARD_ID)
-        or "PumpkinTycoonCatches"
+        or (MysteryStoreBoard and MysteryStoreBoard.BOARD_ID)
+        or "MysteryStoreSales"
 
     local rank, score = nil, 0
 
