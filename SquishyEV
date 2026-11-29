@@ -1,1 +1,1180 @@
-do local env=((type(getgenv)=="function") and getgenv()) or _G ;if (type(env._PS99SquishyMasterStop)=="function") then pcall(env._PS99SquishyMasterStop);end env.XuantamPS99FixLoaded=true;local Players=game:GetService("Players");local ReplicatedStorage=game:GetService("ReplicatedStorage");local RunService=game:GetService("RunService");local UserInputService=game:GetService("UserInputService");local CoreGui=game:GetService("CoreGui");local Lighting=game:GetService("Lighting");local Workspace=game:GetService("Workspace");local HttpService=game:GetService("HttpService");if  not game:IsLoaded() then pcall(function() game.Loaded:Wait();end);end local LocalPlayer=Players.LocalPlayer or Players.PlayerAdded:Wait() ;local Connections={};local function Bind(sig,fn) if  not sig then return nil;end local ok,conn=pcall(function() return sig:Connect(fn);end);if (ok and conn) then table.insert(Connections,conn);return conn;end return nil;end local function GetSafeGuiParent() local ok,res=pcall(function() return (gethui and gethui()) or CoreGui ;end);if (ok and res) then return res;end return LocalPlayer:FindFirstChildOfClass("PlayerGui") or CoreGui ;end local GuiParent=GetSafeGuiParent();local function DestroyOldGui(name) for _,container in ipairs({CoreGui,GuiParent,LocalPlayer:FindFirstChildOfClass("PlayerGui")}) do if container then local old=container:FindFirstChild(name);if old then pcall(old.Destroy,old);end end end end for _,name in ipairs({"XuantamFixLagUI","XuantamToggleUI","XuantamWhiteScreen","PumpkinCatches_Leaderboard_HUD","TopSeller_Leaderboard_HUD"}) do DestroyOldGui(name);end local WhiteScreenGui=Instance.new("ScreenGui");WhiteScreenGui.Name="XuantamWhiteScreen";WhiteScreenGui.ResetOnSpawn=false;WhiteScreenGui.IgnoreGuiInset=true;WhiteScreenGui.ZIndexBehavior=Enum.ZIndexBehavior.Sibling;WhiteScreenGui.DisplayOrder=1000;WhiteScreenGui.Enabled=Config.StartWithDisableRender3D;WhiteScreenGui.Parent=GuiParent;local WhiteBackground=Instance.new("Frame");WhiteBackground.Name="WhiteBackground";WhiteBackground.BackgroundColor3=Color3.fromRGB(255,255,255);WhiteBackground.BackgroundTransparency=0;WhiteBackground.Size=UDim2.new(2,0,2,0);WhiteBackground.Position=UDim2.new( -0.5,0, -0.5,0);WhiteBackground.BorderSizePixel=0;WhiteBackground.Parent=WhiteScreenGui;local isWhiteScreenEnabled=Config.StartWithDisableRender3D;local function SetWhiteScreen(state) if (type(state)=="boolean") then isWhiteScreenEnabled=state;else isWhiteScreenEnabled= not isWhiteScreenEnabled;end WhiteScreenGui.Enabled=isWhiteScreenEnabled;return isWhiteScreenEnabled;end env.SetWhiteScreen=SetWhiteScreen;local isDisableRender3D=Config.StartWithDisableRender3D;local Toggle3DBtn=nil;local function SetDisableRender3D(state) if (type(state)=="boolean") then isDisableRender3D=state;else isDisableRender3D= not isDisableRender3D;end pcall(function() RunService:Set3dRenderingEnabled( not isDisableRender3D);end);SetWhiteScreen(isDisableRender3D);if Toggle3DBtn then if isDisableRender3D then Toggle3DBtn.Text="DisableRender3D: [BẬT]";Toggle3DBtn.TextColor3=Color3.fromRGB(0,255,120);else Toggle3DBtn.Text="DisableRender3D: [TẮT]";Toggle3DBtn.TextColor3=Color3.fromRGB(255,85,85);end end return isDisableRender3D;end env.SetDisableRender3D=SetDisableRender3D;local function FormatCommas(value,fallback) if ((type(value)~="number") or (value~=value) or (value==math.huge) or (value== -math.huge)) then return fallback or "0" ;end local digits=string.format("%.0f",math.floor(value));return (digits:reverse():gsub("(%d%d%d)","%1,"):reverse():gsub("^,",""));end local Library=ReplicatedStorage:WaitForChild("Library",30);local NetworkFolder=ReplicatedStorage:WaitForChild("Network",30);local function SafeRequire(parent,...) local cur=parent;for _,name in ipairs({...}) do if  not cur then return nil;end cur=cur:FindFirstChild(name) or cur:WaitForChild(name,10) ;end if  not cur then return nil;end local ok,mod=pcall(require,cur);return (ok and mod) or nil ;end local Modules={Variables=SafeRequire(Library,"Variables") or SafeRequire(Library,"Client","Variables") ,Network=SafeRequire(Library,"Client","Network"),OrbClass=SafeRequire(Library,"Client","OrbCmds","Orb"),Save=SafeRequire(Library,"Client","Save"),InstancingCmds=SafeRequire(Library,"Client","InstancingCmds"),AutoFarmCmds=SafeRequire(Library,"Client","AutoFarmCmds"),ClientPlot=SafeRequire(Library,"Client","PlotCmds","ClientPlot"),LeaderboardCmds=SafeRequire(Library,"Client","LeaderboardCmds"),MysteryStoreTypes=SafeRequire(Library,"Types","MysteryStore"),MysteryStoreCombine=SafeRequire(Library,"Util","MysteryStoreCombine"),MysteryStoreDecor=SafeRequire(Library,"Util","MysteryStoreDecor"),DecorMerchantDir=SafeRequire(ReplicatedStorage,"__DIRECTORY","Merchants","MysteryStoreDecorMerchant"),DirectoryPets=SafeRequire(Library,"Directory","Pets")};local function GetLeaderboardData(customBoardId) if  not Modules.LeaderboardCmds then Modules.LeaderboardCmds=SafeRequire(Library,"Client","LeaderboardCmds");end local boardId=customBoardId or Config.TopSellerBoardId or "MysteryStoreSales" ;local rank,score=nil,0;if (Modules.LeaderboardCmds and (type(Modules.LeaderboardCmds.Get)=="function")) then local okGet,state=pcall(Modules.LeaderboardCmds.Get,boardId);if (okGet and (type(state)=="table")) then local myData=((type(state.LocalPlayer)=="table") and state.LocalPlayer) or nil ;if myData then local r=tonumber(myData.GlobalRank);if (r and (r>=1) and (r==r) and (r<math.huge)) then rank=math.floor(r);end local s=tonumber(myData.Score);if (s and (s>=0) and (s==s) and (s<math.huge)) then score=math.floor(s);end end end end return {rank=rank,score=score};end local function MakeDraggable(guiObject) local dragging,activeInput=false,nil;local dragStart,startPos=Vector2.zero,guiObject.Position;Bind(guiObject.InputBegan,function(input) if ((input.UserInputType==Enum.UserInputType.MouseButton1) or (input.UserInputType==Enum.UserInputType.Touch)) then dragging=true;activeInput=input;dragStart=Vector2.new(input.Position.X,input.Position.Y);startPos=guiObject.Position;end end);Bind(UserInputService.InputChanged,function(input) if ( not dragging or (input~=activeInput)) then return;end if ((input.UserInputType==Enum.UserInputType.MouseMovement) or (input.UserInputType==Enum.UserInputType.Touch)) then local delta=Vector2.new(input.Position.X,input.Position.Y) -dragStart ;guiObject.Position=UDim2.new(startPos.X.Scale,startPos.X.Offset + delta.X ,startPos.Y.Scale,startPos.Y.Offset + delta.Y );end end);Bind(UserInputService.InputEnded,function(input) if (input==activeInput) then dragging=false;activeInput=nil;end end);end local HudGui=Instance.new("ScreenGui");HudGui.Name="XuantamFixLagUI";HudGui.ResetOnSpawn=false;HudGui.IgnoreGuiInset=true;HudGui.ZIndexBehavior=Enum.ZIndexBehavior.Sibling;HudGui.DisplayOrder=2147483647;HudGui.Parent=GuiParent;local HudFrame=Instance.new("Frame");HudFrame.Name="HudFrame";HudFrame.AutomaticSize=Enum.AutomaticSize.XY;HudFrame.Size=UDim2.new(0,0,0,0);HudFrame.Position=UDim2.new(0,15,0,56);HudFrame.BackgroundColor3=Color3.fromRGB(16,18,24);HudFrame.BackgroundTransparency=0.08;HudFrame.BorderSizePixel=0;HudFrame.Active=true;HudFrame.ZIndex=10;HudFrame.Parent=HudGui;local listLayout=Instance.new("UIListLayout");listLayout.FillDirection=Enum.FillDirection.Vertical;listLayout.HorizontalAlignment=Enum.HorizontalAlignment.Left;listLayout.SortOrder=Enum.SortOrder.LayoutOrder;listLayout.Padding=UDim.new(0,6);listLayout.Parent=HudFrame;local hudPadding=Instance.new("UIPadding");hudPadding.PaddingTop=UDim.new(0,8);hudPadding.PaddingBottom=UDim.new(0,8);hudPadding.PaddingLeft=UDim.new(0,12);hudPadding.PaddingRight=UDim.new(0,12);hudPadding.Parent=HudFrame;local hudCorner=Instance.new("UICorner");hudCorner.CornerRadius=UDim.new(0,8);hudCorner.Parent=HudFrame;local hudStroke=Instance.new("UIStroke");hudStroke.Color=Color3.fromRGB(0,204,255);hudStroke.Thickness=1.5;hudStroke.Parent=HudFrame;local HudText=Instance.new("TextLabel");HudText.Name="HudText";HudText.LayoutOrder=1;HudText.AutomaticSize=Enum.AutomaticSize.XY;HudText.Size=UDim2.new(0,0,0,0);HudText.BackgroundTransparency=1;HudText.Font=Enum.Font.GothamBold;HudText.TextSize=13;HudText.LineHeight=1.25;HudText.TextColor3=Color3.fromRGB(245,248,252);HudText.TextXAlignment=Enum.TextXAlignment.Left;HudText.TextYAlignment=Enum.TextYAlignment.Top;HudText.Text="Đang tải...\nTop Seller: Unranked | 0\nFPS: --";HudText.ZIndex=11;HudText.Parent=HudFrame;Toggle3DBtn=Instance.new("TextButton");Toggle3DBtn.Name="Toggle3DBtn";Toggle3DBtn.LayoutOrder=2;Toggle3DBtn.Size=UDim2.new(0,165,0,26);Toggle3DBtn.BackgroundColor3=Color3.fromRGB(28,32,42);Toggle3DBtn.BorderSizePixel=0;Toggle3DBtn.AutoButtonColor=true;Toggle3DBtn.Font=Enum.Font.GothamBold;Toggle3DBtn.TextSize=11;Toggle3DBtn.Text="DisableRender3D: [BẬT]";Toggle3DBtn.TextColor3=Color3.fromRGB(0,255,120);Toggle3DBtn.ZIndex=12;Toggle3DBtn.Parent=HudFrame;local btnCorner=Instance.new("UICorner");btnCorner.CornerRadius=UDim.new(0,5);btnCorner.Parent=Toggle3DBtn;local btnStroke=Instance.new("UIStroke");btnStroke.Color=Color3.fromRGB(0,180,255);btnStroke.Thickness=1;btnStroke.Parent=Toggle3DBtn;Bind(Toggle3DBtn.Activated,function() SetDisableRender3D();end);MakeDraggable(HudFrame);SetDisableRender3D(Config.StartWithDisableRender3D);local frameCount,lastFpsClock,currentFps=0,os.clock(),0;local lastLbFetch,cachedLb,lastRenderedText=0,GetLeaderboardData(),"";local function UpdateHud() local now=os.clock();frameCount+=1 local fpsElapsed=now-lastFpsClock ;if (fpsElapsed>=0.5) then currentFps=math.floor((frameCount/fpsElapsed) + 0.5 );frameCount=0;lastFpsClock=now;end if ((now-lastLbFetch)>=0.35) then lastLbFetch=now;cachedLb=GetLeaderboardData();end local accName=(LocalPlayer and LocalPlayer.Name) or "Unknown" ;local rankStr=(cachedLb.rank and ("#"   .. FormatCommas(cachedLb.rank))) or "Unranked" ;local scoreStr=FormatCommas(cachedLb.score);local nextText=table.concat({accName,"Top Seller: "   .. rankStr   .. " | "   .. scoreStr ,"FPS: "   .. tostring(currentFps) },"\n");if (nextText~=lastRenderedText) then lastRenderedText=nextText;HudText.Text=nextText;end end UpdateHud();Bind(RunService.Heartbeat,function() if ( not Config.Running or  not HudGui.Parent) then return;end pcall(UpdateHud);end);env._PS99SquishyMasterStop=function() Config.Running=false;env.XuantamPS99FixLoaded=false;for i= #Connections,1, -1 do pcall(function() Connections[i]:Disconnect();end);Connections[i]=nil;end pcall(RunService.Set3dRenderingEnabled,RunService,true);pcall(WhiteScreenGui.Destroy,WhiteScreenGui);pcall(HudGui.Destroy,HudGui);end;local function ApplyEngineAndPotatoMode() if (Config.TargetFPS and (Config.TargetFPS>0) and (type(setfpscap)=="function")) then pcall(setfpscap,Config.TargetFPS);end if (type(Modules.Variables)=="table") then pcall(function() Modules.Variables.PotatoMode=true;Modules.Variables.EggPotatoMode=true;end);end pcall(Workspace.SetAttribute,Workspace,"GlobalInstantHatch",true);pcall(function() Lighting.GlobalShadows=false;Lighting.FogEnd=1000000000;Lighting.Brightness=0;Lighting.Technology=Enum.Technology.Compatibility;for _,v in ipairs(Lighting:GetChildren()) do if (v:IsA("PostEffect") or v:IsA("Atmosphere") or v:IsA("Sky")) then v:Destroy();end end if (settings and settings().Rendering) then settings().Rendering.QualityLevel=Enum.QualityLevel.Level01;end local terrain=Workspace:FindFirstChildOfClass("Terrain");if terrain then terrain.Decoration=false;terrain.WaterWaveSize=0;terrain.WaterWaveSpeed=0;for _,child in ipairs(terrain:GetChildren()) do if child:IsA("Clouds") then child:Destroy();end end end end);end local EFFECT_CLASSES={ParticleEmitter=true,Trail=true,Sparkles=true,Smoke=true,Fire=true,Beam=true};local function isCharPart(inst) local char=LocalPlayer.Character;return char and inst:IsDescendantOf(char) ;end local function optimizeInstance(v) if ( not v or  not v.Parent or v:GetAttribute("XT_Opt")) then return;end v:SetAttribute("XT_Opt",true);if (v:IsA("BasePart") and  not v:IsA("Terrain")) then v.CastShadow=false;v.Material=Enum.Material.SmoothPlastic;v.Reflectance=0;if v:IsA("MeshPart") then v.TextureID="";end if  not isCharPart(v) then v.LocalTransparencyModifier=1;end elseif EFFECT_CLASSES[v.ClassName] then pcall(function() if v:IsA("ParticleEmitter") then v:Clear();end v.Enabled=false;end);elseif (v:IsA("PointLight") or v:IsA("SpotLight") or v:IsA("SurfaceLight")) then v.Enabled=false;elseif (v:IsA("Decal") or v:IsA("Texture")) then v.Transparency=1;elseif (v:IsA("Highlight") or v:IsA("BillboardGui")) then if  not isCharPart(v) then pcall(v.Destroy,v);end elseif v:IsA("Sound") then pcall(function() v.Volume=0;v:Stop();end);end end local function OptimizeBreakableFolder() local things=Workspace:FindFirstChild("__THINGS");local breakables=things and things:FindFirstChild("Breakables") ;if  not breakables then return;end for _,d in ipairs(breakables:GetDescendants()) do pcall(optimizeInstance,d);end Bind(breakables.DescendantAdded,function(d) if Config.Running then task.defer(optimizeInstance,d);end end);end local function RunInitialWorkspaceOptimization() ApplyEngineAndPotatoMode();OptimizeBreakableFolder();task.spawn(function() local desc=Workspace:GetDescendants();for i=1, #desc do if  not Config.Running then break;end pcall(optimizeInstance,desc[i]);if ((i%500)==0) then task.wait();end end end);local pendingQueue={};Bind(Workspace.DescendantAdded,function(inst) table.insert(pendingQueue,inst);end);task.spawn(function() while Config.Running do task.wait(0.3);local count= #pendingQueue;if (count>0) then local batch=table.move(pendingQueue,1,count,1,table.create(count));table.clear(pendingQueue);for i=1,count do pcall(optimizeInstance,batch[i]);if ((i%400)==0) then task.wait();end end end end end);end local THINGS_BLOAT_FOLDERS={"RenderedEggs","CustomEggs","VFX","Booths","Flags","Hoverboards","RandomEvents","Shinies","Ultimates","TowerDefenseMaps","TowerDefenseEnemies","TowerDefenseTowers","TowerDefenseProjectiles","FarmEggs","EventFishingSpots","EventFishingPOIs","Boats","Ski Chairs"};local function clearChildren(parent) if  not parent then return;end for _,child in ipairs(parent:GetChildren()) do pcall(child.Destroy,child);end end local function stepOptimizationCleanup() clearChildren(Workspace:FindFirstChild("__DEBRIS"));for _,plr in ipairs(Players:GetPlayers()) do if ((plr~=LocalPlayer) and plr.Character) then for _,desc in ipairs(plr.Character:GetDescendants()) do if desc:IsA("BasePart") then desc.LocalTransparencyModifier=1;desc.CastShadow=false;elseif (desc:IsA("Decal") or desc:IsA("Texture")) then desc.Transparency=1;elseif (desc:IsA("Accessory") or desc:IsA("Clothing") or desc:IsA("ShirtGraphic") or desc:IsA("CharacterMesh") or desc:IsA("BillboardGui")) then pcall(desc.Destroy,desc);elseif EFFECT_CLASSES[desc.ClassName] then desc.Enabled=false;end end end end local things=Workspace:FindFirstChild("__THINGS");if things then for _,folderName in ipairs(THINGS_BLOAT_FOLDERS) do clearChildren(things:FindFirstChild(folderName));end end for _,name in ipairs({"GREYBOX_WIP","PSX Hall","PSX Portal"}) do local obj=Workspace:FindFirstChild(name);if obj then pcall(obj.Destroy,obj);end end end local function InstallOrbRenderStub() local OrbClass=Modules.OrbClass;if ( not Config.HideOrbAndLootbag or (type(OrbClass)~="table")) then return;end if rawget(OrbClass,"__orbHideStub") then return;end local dummyFn=function() end;local mt={__index={RenderStepped=function(self) if self._destroyed then return false;end self._collected=true;return false;end,Destroy=function(self) self._destroyed=true;end,RenderParticles=dummyFn,Combine=function() return false;end,Collect=function(self) self._collected=true;end}};local function stubNew(id) return setmetatable({_id=id,_destroyed=false,_collected=true,_combinedIds={}},mt);end pcall(function() if ((type(hookfunction)=="function") and (type(OrbClass.new)=="function")) then hookfunction(OrbClass.new,stubNew);else local setro=env.setreadonly or setreadonly ;if (type(setro)=="function") then pcall(setro,OrbClass,false);end OrbClass.new=stubNew;end rawset(OrbClass,"__orbHideStub",true);end);end local function FireCollectOrbs(ids) if ( #ids==0) then return;end local r=NetworkFolder and NetworkFolder:FindFirstChild("Orbs: Collect") ;if (r and r:IsA("RemoteEvent")) then pcall(r.FireServer,r,ids);end end local function SetupOrbLootbagSystem() InstallOrbRenderStub();if (Modules.Network and (type(Modules.Network.Fired)=="function")) then local okSig,sig=pcall(Modules.Network.Fired,"Orbs: Create");if (okSig and sig) then Bind(sig,function(infoTable) if ( not Config.Running or  not Config.AutoCollectOrb or (type(infoTable)~="table")) then return;end local ids={};for k,v in pairs(infoTable) do local id=((type(v)=="table") and tonumber(v.id or v.uid )) or tonumber(v) or tonumber(k) ;if id then table.insert(ids,id);end end FireCollectOrbs(ids);end);end end local things=Workspace:FindFirstChild("__THINGS");for _,folderName in ipairs({"Orbs","Lootbags"}) do local folder=things and things:FindFirstChild(folderName) ;if folder then Bind(folder.ChildAdded,function(obj) if ( not Config.Running or  not obj) then return;end if Config.HideOrbAndLootbag then task.defer(function() if (obj and obj.Parent) then pcall(obj.Destroy,obj);end end);end end);end end end local function SweepOrbsAndLootbags() local things=Workspace:FindFirstChild("__THINGS");if  not things then return;end for _,folderName in ipairs({"Orbs","Lootbags"}) do local folder=things:FindFirstChild(folderName);if folder then local children=folder:GetChildren();if ( #children>0) then if Config.AutoCollectOrb then local ids={};for _,o in ipairs(children) do local idNum=tonumber(o.Name) or tonumber(o:GetAttribute("OrbID")) or tonumber(o:GetAttribute("id")) ;if idNum then table.insert(ids,idNum);end end FireCollectOrbs(ids);end if Config.HideOrbAndLootbag then for _,o in ipairs(children) do pcall(o.Destroy,o);end end end end end end local function InvokeRemote(name,...) local r=NetworkFolder and NetworkFolder:FindFirstChild(name) ;if (r and r:IsA("RemoteFunction")) then return pcall(r.InvokeServer,r,...);end return false,nil;end local function FireRemote(name,...) local r=NetworkFolder and NetworkFolder:FindFirstChild(name) ;if (r and r:IsA("RemoteEvent")) then return pcall(r.FireServer,r,...);end return false;end local function GetHRP() local char=LocalPlayer.Character;return char and (char.PrimaryPart or char:FindFirstChild("HumanoidRootPart")) ;end local function TeleportToCF(cf) local hrp=GetHRP();if ( not hrp or (typeof(cf)~="CFrame")) then return false;end pcall(function() hrp.AssemblyLinearVelocity=Vector3.zero;hrp.AssemblyAngularVelocity=Vector3.zero;end);hrp.CFrame=cf;return true;end local function GetSaveData() if ( not Modules.Save or (type(Modules.Save.Get)~="function")) then return nil;end local ok,data=pcall(Modules.Save.Get);return (ok and (type(data)=="table") and data) or nil ;end local function GetMyPlotInfo() local cp=Modules.ClientPlot;if (type(cp)=="table") then local plot=nil;if (type(cp.GetLocal)=="function") then local ok,p=pcall(cp.GetLocal,"MysteryStore");if (ok and p) then plot=p;end end if ( not plot and (type(cp.GetByPlayer)=="function")) then local ok,p=pcall(cp.GetByPlayer,LocalPlayer);if (ok and p) then plot=p;end end if plot then local model=((type(plot.GetModel)=="function") and plot:GetModel()) or plot.Model or plot.model ;local pid=plot.Id or plot.id or ((typeof(model)=="Instance") and tonumber(model.Name)) ;if pid then return plot,model,pid;end end end local things=Workspace:FindFirstChild("__THINGS");local plots=things and things:FindFirstChild("Plots") ;if plots then local myTag="MysteryStoreBase_"   .. tostring(LocalPlayer.UserId) ;for _,m in ipairs(plots:GetChildren()) do if m:FindFirstChild(myTag,true) then return nil,m,tonumber(m.Name);end end end return nil,nil,nil;end local function IsInMysteryStore() if (Modules.InstancingCmds and (type(Modules.InstancingCmds.IsInInstance)=="function")) then local ok,inInst=pcall(Modules.InstancingCmds.IsInInstance,"MysteryStore");if ok then return inInst==true ;end end local things=Workspace:FindFirstChild("__THINGS");local active=things and things:FindFirstChild("__INSTANCE_CONTAINER") and things.__INSTANCE_CONTAINER:FindFirstChild("Active") ;return active and (active:FindFirstChild("MysteryStore")~=nil) ;end local function StepJoinEvent() if ( not Config.AutoJoinEvent or IsInMysteryStore()) then return;end if (Modules.InstancingCmds and (type(Modules.InstancingCmds.Enter)=="function")) then if pcall(Modules.InstancingCmds.Enter,"MysteryStore") then return;end end local things=Workspace:FindFirstChild("__THINGS");local enterTp=things and things:FindFirstChild("Instances") and things.Instances:FindFirstChild("MysteryStore") and things.Instances.MysteryStore:FindFirstChild("Teleports") and things.Instances.MysteryStore.Teleports:FindFirstChild("Enter") ;if enterTp then local cf=(enterTp:IsA("BasePart") and enterTp.CFrame) or enterTp:GetPivot() ;TeleportToCF(cf + Vector3.new(0,3,0) );end end local function FindMysteryBreakZoneCF() local things=Workspace:FindFirstChild("__THINGS");if  not things then return nil;end local msActive=things:FindFirstChild("__INSTANCE_CONTAINER") and things.__INSTANCE_CONTAINER:FindFirstChild("Active") and things.__INSTANCE_CONTAINER.Active:FindFirstChild("MysteryStore") ;if msActive then for _,d in ipairs(msActive:GetDescendants()) do if (d:IsA("BasePart") and string.find(d.Name:lower(),"break",1,true)) then return CFrame.new(d.Position + Vector3.new(0,4,0) );end end end local fakeZones=things:FindFirstChild("__FAKE_INSTANCE_BREAK_ZONES");if fakeZones then for _,d in ipairs(fakeZones:GetDescendants()) do if d:IsA("BasePart") then return CFrame.new(d.Position + Vector3.new(0,4,0) );end end end return nil;end local function StepAutoFarm() if ( not Config.AutoFarm or  not IsInMysteryStore()) then return;end local af=Modules.AutoFarmCmds;if (af and (type(af.IsEnabled)=="function") and af.IsEnabled()) then return;end local bzCF=FindMysteryBreakZoneCF();if bzCF then TeleportToCF(bzCF);task.wait(0.25);end if (af and (type(af.Enable)=="function")) then pcall(af.Enable);else InvokeRemote("AutoFarm_Enable");end end local function StepStayStockPad() if ( not Config.AutoStayStockPad or  not IsInMysteryStore()) then return;end if (Config.AutoFarm and Modules.AutoFarmCmds and (type(Modules.AutoFarmCmds.IsEnabled)=="function")) then if  not Modules.AutoFarmCmds.IsEnabled() then return;end end local _,plotModel=GetMyPlotInfo();local pad=plotModel and plotModel:FindFirstChild("StockPad",true) ;local hrp=GetHRP();if ( not pad or  not pad:IsA("BasePart") or  not hrp) then return;end if ((hrp.Position-pad.Position).Magnitude>(Config.StockPadMaxDist or 4)) then TeleportToCF(CFrame.new(pad.Position + Vector3.new(0,3,0) ));end end local function StepUpgradeLevel() if ( not Config.AutoUpgradeLevel or  not IsInMysteryStore()) then return;end local plot,_,plotId=GetMyPlotInfo();if  not plotId then return;end local curLevel=1;if (plot and (type(plot.Save)=="function")) then local okL,lvl=pcall(plot.Save,plot,"Level");if (okL and (type(lvl)=="number")) then curLevel=lvl;end end if (curLevel>=(Config.MaxStoreLevel or 5)) then return;end InvokeRemote("Plots_Invoke",plotId,"GL_Ascend",curLevel + 1 );end local approachedUpgradeMachine=false;local function StepUpgradeRegister() if ( not Config.AutoUpgradeRegister or  not IsInMysteryStore()) then return;end if  not approachedUpgradeMachine then approachedUpgradeMachine=true;FireRemote("Machines: Mark Approached","MysteryStoreUpgradeMachine");task.wait(0.1);end for _,upgId in ipairs(Config.RegisterUpgradeIds) do InvokeRemote("EventUpgrades: Purchase",upgId);task.wait(0.08);end end local function GetDecorMerchantSeed() local dir=Modules.DecorMerchantDir;if ((type(dir)=="table") and (type(dir.GetSeed)=="function")) then local ok,s=pcall(dir.GetSeed,LocalPlayer);if (ok and (type(s)=="number")) then return s;end end local okT,t=pcall(Workspace.GetServerTimeNow,Workspace);return math.floor(((okT and (type(t)=="number") and t) or os.time())/600 );end local function StepBuyDecorMerchant() if ( not Config.AutoBuyDecorMerchant or  not IsInMysteryStore()) then return;end local seed=GetDecorMerchantSeed();for slot=1,4 do for _=1,3 do local ok,res=InvokeRemote("Merchant_RequestPurchase","MysteryStoreDecorMerchant",slot,false,seed);if  not (ok and (res==true)) then break;end task.wait(0.08);end task.wait(0.05);end end local DecorRank={["MysteryStore Decor Mythical 1"]=5,["MysteryStore Decor Legendary 1"]=4,["MysteryStore Decor Epic 1"]=3,["MysteryStore Decor Rare 1"]=2,["MysteryStore Decor Basic 1"]=1};local function GetUnlockedPlinthCount(plot) local md=Modules.MysteryStoreDecor;if ((type(md)=="table") and plot and (type(md.Level)=="function") and (type(md.PlinthCount)=="function")) then local okL,lvl=pcall(md.Level,plot);if (okL and (type(lvl)=="number")) then local okC,cnt=pcall(md.PlinthCount,lvl);if (okC and (type(cnt)=="number") and (cnt>=1)) then return cnt;end end end return Config.MaxPlinthSlots or 12 ;end local function StepEquipBestDecor() if ( not Config.AutoEquipBestDecor or  not IsInMysteryStore()) then return;end local saveData=GetSaveData();local miscInv=saveData and saveData.Inventory and saveData.Inventory.Misc ;if (type(miscInv)~="table") then return;end local available={};for _,item in pairs(miscInv) do if ((type(item)=="table") and (type(item.id)=="string") and string.find(item.id,"MysteryStore Decor",1,true)) then local amt=math.max(1,math.floor(tonumber(item._am) or 1 ));local rank=DecorRank[item.id] or 0 ;for _=1,math.min(amt,Config.MaxPlinthSlots) do table.insert(available,{id=item.id,rank=rank});end end end if ( #available==0) then return;end table.sort(available,function(a,b) return a.rank>b.rank ;end);local plot,_,plotId=GetMyPlotInfo();if  not plotId then return;end local maxSlots=GetUnlockedPlinthCount(plot);local placedMap={};if (Modules.MysteryStoreDecor and (type(Modules.MysteryStoreDecor.Placed)=="function") and plot) then local okP,pl=pcall(Modules.MysteryStoreDecor.Placed,plot);if (okP and (type(pl)=="table")) then placedMap=pl;end elseif (plot and (type(plot.Save)=="function")) then local okP,pl=pcall(plot.Save,plot,"Plinths");if (okP and (type(pl)=="table")) then placedMap=pl;end end local function GetPlacedId(slot) local v=placedMap[slot] or placedMap[tostring(slot)] ;if (type(v)=="table") then return v.id or v.Id ;end return ((type(v)=="string") and v) or nil ;end local idx=1;for slot=1,maxSlots do if (idx> #available) then break;end if (GetPlacedId(slot)==nil) then local ok,res=InvokeRemote("Plots_Invoke",plotId,"DP_Arrange",slot,available[idx].id);if (ok and (res==true)) then placedMap[slot]=available[idx].id;idx+=1 end task.wait(0.08);end end while idx<= #available  do local bestAvail=available[idx];local worstSlot,worstRank=nil,bestAvail.rank;for slot=1,maxSlots do local curId=GetPlacedId(slot);if curId then local curRank=DecorRank[curId] or 0 ;if (curRank<worstRank) then worstRank=curRank;worstSlot=slot;end end end if  not worstSlot then break;end InvokeRemote("Plots_Invoke",plotId,"DP_Arrange",worstSlot);task.wait(0.06);local ok,res=InvokeRemote("Plots_Invoke",plotId,"DP_Arrange",worstSlot,bestAvail.id);if (ok and (res==true)) then placedMap[worstSlot]=bestAvail.id;end idx+=1 task.wait(0.08);end end local function StepUnlockBoxes() if ( not Config.AutoUnlockBoxes or  not IsInMysteryStore()) then return;end local _,_,plotId=GetMyPlotInfo();if  not plotId then return;end local saveData=GetSaveData();local msSave=saveData and (saveData.MysteryStore or (saveData.Instances and saveData.Instances.MysteryStore)) ;local boxLocks=((type(msSave)=="table") and msSave.BoxLocks) or nil ;for _,tier in ipairs(Config.UnlockTiers) do local isLocked=true;if (Modules.MysteryStoreTypes and (type(Modules.MysteryStoreTypes.BoxLocked)=="function") and (type(boxLocks)=="table")) then local okL,locked=pcall(Modules.MysteryStoreTypes.BoxLocked,boxLocks,tier);if okL then isLocked=locked==true ;end end if isLocked then InvokeRemote("Plots_Invoke",plotId,"BX_Hold",tier,false);task.wait(0.08);end end end local function GetCombineRatio(tier) if (Modules.MysteryStoreCombine and (type(Modules.MysteryStoreCombine.Ratio)=="function")) then local ok,r=pcall(Modules.MysteryStoreCombine.Ratio,tier);if (ok and (type(r)=="number") and (r>=1)) then return math.floor(r);end end return 5;end local function StepCombineBoxes() if ( not Config.AutoCombineBoxes or  not IsInMysteryStore()) then return;end local _,_,plotId=GetMyPlotInfo();if  not plotId then return;end local saveData=GetSaveData();local inv=saveData and saveData.Inventory ;if (type(inv)~="table") then return;end for tier=1,Config.CombineMaxTier or 4  do local boxId="MysteryStore Box "   .. tostring(tier) ;local ratio=GetCombineRatio(tier);if (ratio>=1) then for _,cat in ipairs({"Lootbox","Misc"}) do local tbl=inv[cat];if (type(tbl)=="table") then for uid,item in pairs(tbl) do if ((type(item)=="table") and (item.id==boxId)) then local amt=math.max(1,math.floor(tonumber(item._am) or 1 ));local sets=math.min(math.floor(amt/ratio ),1000);if (sets>=1) then FireRemote("Machines: Mark Approached","MysteryStoreCombineMachine");InvokeRemote("Plots_Invoke",plotId,"BX_Merge",tostring(uid),sets);task.wait(0.12);end end end end end end end end local function StepOpenSquishyGift() if  not Config.AutoOpenSquishyGift then return;end local saveData=GetSaveData();local inv=saveData and saveData.Inventory ;if (type(inv)~="table") then return;end for _,cat in ipairs({"Lootbox","Misc"}) do local tbl=inv[cat];if (type(tbl)=="table") then for uid,item in pairs(tbl) do if ((type(item)=="table") and (item.id=="Squishy Gift")) then local amt=math.max(1,math.floor(tonumber(item._am) or 1 ));local openAmt=math.min(amt,Config.OpenGiftBatch or 10 );InvokeRemote("KX_Release",tostring(uid),openAmt,nil);return;end end end end end local function StepUseBoosts() if  not Config.AutoUseBoosts then return;end local saveData=GetSaveData();local consInv=saveData and saveData.Inventory and saveData.Inventory.Consumable ;if (type(consInv)~="table") then return;end local wantedTiers={};for _,t in ipairs(Config.BoostTiers) do wantedTiers[t]=true;end for uid,item in pairs(consInv) do if ((type(item)=="table") and Config.BoostIds[item.id]) then local tier=tonumber(item.tn) or tonumber(item.Tier) or 1 ;if wantedTiers[tier] then InvokeRemote("Consumables_Consume",tostring(uid),1);task.wait(0.15);end end end end local function GetHttpRequestFunc() return ((type(http_request)=="function") and http_request) or ((type(request)=="function") and request) or (syn and (type(syn.request)=="function") and syn.request) or (fluxus and (type(fluxus.request)=="function") and fluxus.request) or (http and (type(http.request)=="function") and http.request) ;end local function GetSpecialPetTier(petId) if (type(petId)~="string") then return nil;end local dirInfo=((type(Modules.DirectoryPets)=="table") and Modules.DirectoryPets[petId]) or nil ;if (type(dirInfo)=="table") then if dirInfo.gargantuan then return "GARGANTUAN",16724787;end if dirInfo.titanic then return "TITANIC",16750848;end if dirInfo.huge then return "HUGE",3447003;end end local lower=petId:lower();if (string.sub(lower,1,11)=="gargantuan ") then return "GARGANTUAN",16724787;end if (string.sub(lower,1,8)=="titanic ") then return "TITANIC",16750848;end if (string.sub(lower,1,5)=="huge ") then return "HUGE",3447003;end return nil;end local function FormatPetVariant(item) local tags={};if (item.sh==true) then table.insert(tags,"Shiny");end if (item.pt==1) then table.insert(tags,"Golden");elseif (item.pt==2) then table.insert(tags,"Rainbow");end return (( #tags>0) and ("["   .. table.concat(tags," ")   .. "] ")) or "" ;end local function SendPetWebhook(tierName,colorInt,petDisplay) if ( not Config.EnableWebhook or (type(Config.WebhookUrl)~="string") or (Config.WebhookUrl=="")) then return;end if string.find(Config.WebhookUrl,"DÁN_LINK",1,true) then return;end local reqFn=GetHttpRequestFunc();if  not reqFn then return;end local lb=GetLeaderboardData();local rankStr=(lb.rank and ("#"   .. FormatCommas(lb.rank))) or "Unranked" ;local scoreStr=FormatCommas(lb.score);local payload={content=(Config.WebhookPingEveryone and "@everyone") or nil ,embeds={{title=("🎉 NHẬN ĐƯỢC %s PET!"):format(tierName),color=colorInt,fields={{name="Người chơi",value=LocalPlayer.Name,inline=true},{name="Pet",value=petDisplay,inline=true},{name="Top Seller",value=("%s | %s"):format(rankStr,scoreStr),inline=false}},footer={text="PS99 Squishy Trading"},timestamp=os.date("!%Y-%m-%dT%H:%M:%SZ")}}};pcall(reqFn,{Url=Config.WebhookUrl,Method="POST",Headers={["Content-Type"]="application/json"},Body=HttpService:JSONEncode(payload)});end local KnownPetUIDs,PetSnapshotReady={},false;local function StepCheckNewSpecialPets() if  not Config.EnableWebhook then return;end local saveData=GetSaveData();local petInv=saveData and saveData.Inventory and saveData.Inventory.Pet ;if (type(petInv)~="table") then return;end if  not PetSnapshotReady then for uid in pairs(petInv) do KnownPetUIDs[tostring(uid)]=true;end PetSnapshotReady=true;return;end for uid,item in pairs(petInv) do local uidStr=tostring(uid);if  not KnownPetUIDs[uidStr] then KnownPetUIDs[uidStr]=true;if ((type(item)=="table") and (type(item.id)=="string")) then local tierName,colorInt=GetSpecialPetTier(item.id);if tierName then local fullName=FormatPetVariant(item)   .. item.id ;task.spawn(SendPetWebhook,tierName,colorInt,fullName);end end end end end RunInitialWorkspaceOptimization();SetupOrbLootbagSystem();stepOptimizationCleanup();SweepOrbsAndLootbags();task.spawn(function() while Config.Running do pcall(SweepOrbsAndLootbags);task.wait(Config.OrbSweepInterval or 0.5 );end end);task.spawn(function() while Config.Running do pcall(stepOptimizationCleanup);pcall(collectgarbage,"collect");task.wait(3);end end);task.wait(Config.DelayBeforeEnterEvent or 5 );if  not Config.Running then return;end pcall(StepJoinEvent);task.spawn(function() while Config.Running do pcall(StepJoinEvent);task.wait(Config.JoinCheckInterval);end end);task.spawn(function() while Config.Running do pcall(StepAutoFarm);task.wait(Config.AutoFarmInterval);end end);task.spawn(function() while Config.Running do pcall(StepStayStockPad);task.wait(Config.StockPadInterval);end end);task.spawn(function() while Config.Running do pcall(StepUpgradeLevel);task.wait(Config.UpgradeLevelInterval);end end);task.spawn(function() while Config.Running do pcall(StepUpgradeRegister);task.wait(Config.UpgradeRegisterInterval);end end);task.spawn(function() while Config.Running do pcall(StepBuyDecorMerchant);task.wait(Config.BuyDecorInterval);end end);task.spawn(function() while Config.Running do pcall(StepEquipBestDecor);task.wait(Config.EquipDecorInterval);end end);task.spawn(function() while Config.Running do pcall(StepUnlockBoxes);task.wait(Config.UnlockBoxesInterval);end end);task.spawn(function() while Config.Running do pcall(StepCombineBoxes);task.wait(Config.CombineBoxesInterval);end end);task.spawn(function() while Config.Running do pcall(StepOpenSquishyGift);task.wait(Config.OpenGiftInterval);end end);task.spawn(function() while Config.Running do pcall(StepUseBoosts);task.wait(Config.BoostInterval);end end);task.spawn(function() while Config.Running do pcall(StepCheckNewSpecialPets);task.wait(Config.WebhookCheckInterval);end end); end
+local env = (type(getgenv) == "function" and getgenv()) or _G
+if type(env._PS99SquishyMasterStop) == "function" then
+    pcall(env._PS99SquishyMasterStop)
+end
+env.XuantamPS99FixLoaded = true
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local CoreGui = game:GetService("CoreGui")
+local Lighting = game:GetService("Lighting")
+local Workspace = game:GetService("Workspace")
+local HttpService = game:GetService("HttpService")
+
+if not game:IsLoaded() then
+    pcall(function() game.Loaded:Wait() end)
+end
+local LocalPlayer = Players.LocalPlayer or Players.PlayerAdded:Wait()
+
+local Connections = {}
+local function Bind(sig, fn)
+    if not sig then return nil end
+    local ok, conn = pcall(function() return sig:Connect(fn) end)
+    if ok and conn then
+        table.insert(Connections, conn)
+        return conn
+    end
+    return nil
+end
+
+local function GetSafeGuiParent()
+    local ok, res = pcall(function()
+        return gethui and gethui() or CoreGui
+    end)
+    if ok and res then
+        return res
+    end
+    return LocalPlayer:FindFirstChildOfClass("PlayerGui") or CoreGui
+end
+
+local GuiParent = GetSafeGuiParent()
+
+local function DestroyOldGui(name)
+    for _, container in ipairs({ CoreGui, GuiParent, LocalPlayer:FindFirstChildOfClass("PlayerGui") }) do
+        if container then
+            local old = container:FindFirstChild(name)
+            if old then pcall(old.Destroy, old) end
+        end
+    end
+end
+
+for _, name in ipairs({ "XuantamFixLagUI", "XuantamToggleUI", "XuantamWhiteScreen", "PumpkinCatches_Leaderboard_HUD", "TopSeller_Leaderboard_HUD" }) do
+    DestroyOldGui(name)
+end
+
+-- ============================================================================
+-- PHẦN 1: WHITE SCREEN + DISABLE RENDER 3D + SINGLE HUD (TOP SELLER)
+-- ============================================================================
+local WhiteScreenGui = Instance.new("ScreenGui")
+WhiteScreenGui.Name = "XuantamWhiteScreen"
+WhiteScreenGui.ResetOnSpawn = false
+WhiteScreenGui.IgnoreGuiInset = true
+WhiteScreenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+WhiteScreenGui.DisplayOrder = 1000
+WhiteScreenGui.Enabled = Config.StartWithDisableRender3D
+WhiteScreenGui.Parent = GuiParent
+
+local WhiteBackground = Instance.new("Frame")
+WhiteBackground.Name = "WhiteBackground"
+WhiteBackground.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+WhiteBackground.BackgroundTransparency = 0
+WhiteBackground.Size = UDim2.new(2, 0, 2, 0)
+WhiteBackground.Position = UDim2.new(-0.5, 0, -0.5, 0)
+WhiteBackground.BorderSizePixel = 0
+WhiteBackground.Parent = WhiteScreenGui
+
+local isWhiteScreenEnabled = Config.StartWithDisableRender3D
+local function SetWhiteScreen(state)
+    if type(state) == "boolean" then
+        isWhiteScreenEnabled = state
+    else
+        isWhiteScreenEnabled = not isWhiteScreenEnabled
+    end
+    WhiteScreenGui.Enabled = isWhiteScreenEnabled
+    return isWhiteScreenEnabled
+end
+env.SetWhiteScreen = SetWhiteScreen
+
+local isDisableRender3D = Config.StartWithDisableRender3D
+local Toggle3DBtn = nil
+
+local function SetDisableRender3D(state)
+    if type(state) == "boolean" then
+        isDisableRender3D = state
+    else
+        isDisableRender3D = not isDisableRender3D
+    end
+
+    pcall(function()
+        RunService:Set3dRenderingEnabled(not isDisableRender3D)
+    end)
+    SetWhiteScreen(isDisableRender3D)
+
+    if Toggle3DBtn then
+        if isDisableRender3D then
+            Toggle3DBtn.Text = "DisableRender3D: [BẬT]"
+            Toggle3DBtn.TextColor3 = Color3.fromRGB(0, 255, 120)
+        else
+            Toggle3DBtn.Text = "DisableRender3D: [TẮT]"
+            Toggle3DBtn.TextColor3 = Color3.fromRGB(255, 85, 85)
+        end
+    end
+    return isDisableRender3D
+end
+env.SetDisableRender3D = SetDisableRender3D
+
+local function FormatCommas(value, fallback)
+    if type(value) ~= "number" or value ~= value or value == math.huge or value == -math.huge then
+        return fallback or "0"
+    end
+    local digits = string.format("%.0f", math.floor(value))
+    return (digits:reverse():gsub("(%d%d%d)", "%1,"):reverse():gsub("^,", ""))
+end
+
+local Library = ReplicatedStorage:WaitForChild("Library", 30)
+local NetworkFolder = ReplicatedStorage:WaitForChild("Network", 30)
+
+local function SafeRequire(parent, ...)
+    local cur = parent
+    for _, name in ipairs({ ... }) do
+        if not cur then return nil end
+        cur = cur:FindFirstChild(name) or cur:WaitForChild(name, 10)
+    end
+    if not cur then return nil end
+    local ok, mod = pcall(require, cur)
+    return ok and mod or nil
+end
+
+local Modules = {
+    Variables = SafeRequire(Library, "Variables") or SafeRequire(Library, "Client", "Variables"),
+    Network = SafeRequire(Library, "Client", "Network"),
+    OrbClass = SafeRequire(Library, "Client", "OrbCmds", "Orb"),
+    Save = SafeRequire(Library, "Client", "Save"),
+    InstancingCmds = SafeRequire(Library, "Client", "InstancingCmds"),
+    AutoFarmCmds = SafeRequire(Library, "Client", "AutoFarmCmds"),
+    ClientPlot = SafeRequire(Library, "Client", "PlotCmds", "ClientPlot"),
+    LeaderboardCmds = SafeRequire(Library, "Client", "LeaderboardCmds"),
+    MysteryStoreTypes = SafeRequire(Library, "Types", "MysteryStore"),
+    MysteryStoreCombine = SafeRequire(Library, "Util", "MysteryStoreCombine"),
+    MysteryStoreDecor = SafeRequire(Library, "Util", "MysteryStoreDecor"),
+    DecorMerchantDir = SafeRequire(ReplicatedStorage, "__DIRECTORY", "Merchants", "MysteryStoreDecorMerchant"),
+    DirectoryPets = SafeRequire(Library, "Directory", "Pets"),
+}
+
+local function GetLeaderboardData(customBoardId)
+    if not Modules.LeaderboardCmds then
+        Modules.LeaderboardCmds = SafeRequire(Library, "Client", "LeaderboardCmds")
+    end
+    local boardId = customBoardId or Config.TopSellerBoardId or "MysteryStoreSales"
+    local rank, score = nil, 0
+
+    if Modules.LeaderboardCmds and type(Modules.LeaderboardCmds.Get) == "function" then
+        local okGet, state = pcall(Modules.LeaderboardCmds.Get, boardId)
+        if okGet and type(state) == "table" then
+            local myData = type(state.LocalPlayer) == "table" and state.LocalPlayer or nil
+            if myData then
+                local r = tonumber(myData.GlobalRank)
+                if r and r >= 1 and r == r and r < math.huge then
+                    rank = math.floor(r)
+                end
+                local s = tonumber(myData.Score)
+                if s and s >= 0 and s == s and s < math.huge then
+                    score = math.floor(s)
+                end
+            end
+        end
+    end
+    return { rank = rank, score = score }
+end
+
+local function MakeDraggable(guiObject)
+    local dragging, activeInput = false, nil
+    local dragStart, startPos = Vector2.zero, guiObject.Position
+
+    Bind(guiObject.InputBegan, function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+            dragging = true
+            activeInput = input
+            dragStart = Vector2.new(input.Position.X, input.Position.Y)
+            startPos = guiObject.Position
+        end
+    end)
+
+    Bind(UserInputService.InputChanged, function(input)
+        if not dragging or input ~= activeInput then return end
+        if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
+            local delta = Vector2.new(input.Position.X, input.Position.Y) - dragStart
+            guiObject.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
+        end
+    end)
+
+    Bind(UserInputService.InputEnded, function(input)
+        if input == activeInput then
+            dragging = false
+            activeInput = nil
+        end
+    end)
+end
+
+local HudGui = Instance.new("ScreenGui")
+HudGui.Name = "XuantamFixLagUI"
+HudGui.ResetOnSpawn = false
+HudGui.IgnoreGuiInset = true
+HudGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+HudGui.DisplayOrder = 2147483647
+HudGui.Parent = GuiParent
+
+local HudFrame = Instance.new("Frame")
+HudFrame.Name = "HudFrame"
+HudFrame.AutomaticSize = Enum.AutomaticSize.XY
+HudFrame.Size = UDim2.new(0, 0, 0, 0)
+HudFrame.Position = UDim2.new(0, 15, 0, 56)
+HudFrame.BackgroundColor3 = Color3.fromRGB(16, 18, 24)
+HudFrame.BackgroundTransparency = 0.08
+HudFrame.BorderSizePixel = 0
+HudFrame.Active = true
+HudFrame.ZIndex = 10
+HudFrame.Parent = HudGui
+
+local listLayout = Instance.new("UIListLayout")
+listLayout.FillDirection = Enum.FillDirection.Vertical
+listLayout.HorizontalAlignment = Enum.HorizontalAlignment.Left
+listLayout.SortOrder = Enum.SortOrder.LayoutOrder
+listLayout.Padding = UDim.new(0, 6)
+listLayout.Parent = HudFrame
+
+local hudPadding = Instance.new("UIPadding")
+hudPadding.PaddingTop = UDim.new(0, 8)
+hudPadding.PaddingBottom = UDim.new(0, 8)
+hudPadding.PaddingLeft = UDim.new(0, 12)
+hudPadding.PaddingRight = UDim.new(0, 12)
+hudPadding.Parent = HudFrame
+
+local hudCorner = Instance.new("UICorner")
+hudCorner.CornerRadius = UDim.new(0, 8)
+hudCorner.Parent = HudFrame
+
+local hudStroke = Instance.new("UIStroke")
+hudStroke.Color = Color3.fromRGB(0, 204, 255)
+hudStroke.Thickness = 1.5
+hudStroke.Parent = HudFrame
+
+local HudText = Instance.new("TextLabel")
+HudText.Name = "HudText"
+HudText.LayoutOrder = 1
+HudText.AutomaticSize = Enum.AutomaticSize.XY
+HudText.Size = UDim2.new(0, 0, 0, 0)
+HudText.BackgroundTransparency = 1
+HudText.Font = Enum.Font.GothamBold
+HudText.TextSize = 13
+HudText.LineHeight = 1.25
+HudText.TextColor3 = Color3.fromRGB(245, 248, 252)
+HudText.TextXAlignment = Enum.TextXAlignment.Left
+HudText.TextYAlignment = Enum.TextYAlignment.Top
+HudText.Text = "Đang tải...\nTop Seller: Unranked | 0\nFPS: --"
+HudText.ZIndex = 11
+HudText.Parent = HudFrame
+
+Toggle3DBtn = Instance.new("TextButton")
+Toggle3DBtn.Name = "Toggle3DBtn"
+Toggle3DBtn.LayoutOrder = 2
+Toggle3DBtn.Size = UDim2.new(0, 165, 0, 26)
+Toggle3DBtn.BackgroundColor3 = Color3.fromRGB(28, 32, 42)
+Toggle3DBtn.BorderSizePixel = 0
+Toggle3DBtn.AutoButtonColor = true
+Toggle3DBtn.Font = Enum.Font.GothamBold
+Toggle3DBtn.TextSize = 11
+Toggle3DBtn.Text = "DisableRender3D: [BẬT]"
+Toggle3DBtn.TextColor3 = Color3.fromRGB(0, 255, 120)
+Toggle3DBtn.ZIndex = 12
+Toggle3DBtn.Parent = HudFrame
+
+local btnCorner = Instance.new("UICorner")
+btnCorner.CornerRadius = UDim.new(0, 5)
+btnCorner.Parent = Toggle3DBtn
+
+local btnStroke = Instance.new("UIStroke")
+btnStroke.Color = Color3.fromRGB(0, 180, 255)
+btnStroke.Thickness = 1
+btnStroke.Parent = Toggle3DBtn
+
+Bind(Toggle3DBtn.Activated, function()
+    SetDisableRender3D()
+end)
+
+MakeDraggable(HudFrame)
+SetDisableRender3D(Config.StartWithDisableRender3D)
+
+local frameCount, lastFpsClock, currentFps = 0, os.clock(), 0
+local lastLbFetch, cachedLb, lastRenderedText = 0, GetLeaderboardData(), ""
+
+local function UpdateHud()
+    local now = os.clock()
+    frameCount += 1
+
+    local fpsElapsed = now - lastFpsClock
+    if fpsElapsed >= 0.5 then
+        currentFps = math.floor((frameCount / fpsElapsed) + 0.5)
+        frameCount = 0
+        lastFpsClock = now
+    end
+
+    if (now - lastLbFetch) >= 0.35 then
+        lastLbFetch = now
+        cachedLb = GetLeaderboardData()
+    end
+
+    local accName = (LocalPlayer and LocalPlayer.Name) or "Unknown"
+    local rankStr = cachedLb.rank and ("#" .. FormatCommas(cachedLb.rank)) or "Unranked"
+    local scoreStr = FormatCommas(cachedLb.score)
+
+    local nextText = table.concat({
+        accName,
+        "Top Seller: " .. rankStr .. " | " .. scoreStr,
+        "FPS: " .. tostring(currentFps),
+    }, "\n")
+
+    if nextText ~= lastRenderedText then
+        lastRenderedText = nextText
+        HudText.Text = nextText
+    end
+end
+
+UpdateHud()
+Bind(RunService.Heartbeat, function()
+    if not Config.Running or not HudGui.Parent then return end
+    pcall(UpdateHud)
+end)
+
+env._PS99SquishyMasterStop = function()
+    Config.Running = false
+    env.XuantamPS99FixLoaded = false
+    for i = #Connections, 1, -1 do
+        pcall(function() Connections[i]:Disconnect() end)
+        Connections[i] = nil
+    end
+    pcall(RunService.Set3dRenderingEnabled, RunService, true)
+    pcall(WhiteScreenGui.Destroy, WhiteScreenGui)
+    pcall(HudGui.Destroy, HudGui)
+end
+
+-- ============================================================================
+-- PHẦN 2: XUANTAM FIX LAG + ẨN BREAKABLE AN TOÀN + AUTO COLLECT ORB/LOOTBAG
+-- ============================================================================
+local function ApplyEngineAndPotatoMode()
+    if Config.TargetFPS and Config.TargetFPS > 0 and type(setfpscap) == "function" then
+        pcall(setfpscap, Config.TargetFPS)
+    end
+    if type(Modules.Variables) == "table" then
+        pcall(function()
+            Modules.Variables.PotatoMode = true
+            Modules.Variables.EggPotatoMode = true
+        end)
+    end
+    pcall(Workspace.SetAttribute, Workspace, "GlobalInstantHatch", true)
+
+    pcall(function()
+        Lighting.GlobalShadows = false
+        Lighting.FogEnd = 1e9
+        Lighting.Brightness = 0
+        Lighting.Technology = Enum.Technology.Compatibility
+        for _, v in ipairs(Lighting:GetChildren()) do
+            if v:IsA("PostEffect") or v:IsA("Atmosphere") or v:IsA("Sky") then
+                v:Destroy()
+            end
+        end
+        if settings and settings().Rendering then
+            settings().Rendering.QualityLevel = Enum.QualityLevel.Level01
+        end
+        local terrain = Workspace:FindFirstChildOfClass("Terrain")
+        if terrain then
+            terrain.Decoration = false
+            terrain.WaterWaveSize = 0
+            terrain.WaterWaveSpeed = 0
+            for _, child in ipairs(terrain:GetChildren()) do
+                if child:IsA("Clouds") then child:Destroy() end
+            end
+        end
+    end)
+end
+
+local EFFECT_CLASSES = {
+    ParticleEmitter = true,
+    Trail = true,
+    Sparkles = true,
+    Smoke = true,
+    Fire = true,
+    Beam = true,
+}
+
+local function isCharPart(inst)
+    local char = LocalPlayer.Character
+    return char and inst:IsDescendantOf(char)
+end
+
+local function optimizeInstance(v)
+    if not v or not v.Parent or v:GetAttribute("XT_Opt") then return end
+    v:SetAttribute("XT_Opt", true)
+
+    if v:IsA("BasePart") and not v:IsA("Terrain") then
+        v.CastShadow = false
+        v.Material = Enum.Material.SmoothPlastic
+        v.Reflectance = 0
+        if v:IsA("MeshPart") then
+            v.TextureID = ""
+        end
+        if not isCharPart(v) then
+            v.LocalTransparencyModifier = 1
+        end
+    elseif EFFECT_CLASSES[v.ClassName] then
+        pcall(function()
+            if v:IsA("ParticleEmitter") then v:Clear() end
+            v.Enabled = false
+        end)
+    elseif v:IsA("PointLight") or v:IsA("SpotLight") or v:IsA("SurfaceLight") then
+        v.Enabled = false
+    elseif v:IsA("Decal") or v:IsA("Texture") then
+        v.Transparency = 1
+    elseif v:IsA("Highlight") or v:IsA("BillboardGui") then
+        if not isCharPart(v) then
+            pcall(v.Destroy, v)
+        end
+    elseif v:IsA("Sound") then
+        pcall(function() v.Volume = 0; v:Stop() end)
+    end
+end
+
+local function OptimizeBreakableFolder()
+    local things = Workspace:FindFirstChild("__THINGS")
+    local breakables = things and things:FindFirstChild("Breakables")
+    if not breakables then return end
+
+    for _, d in ipairs(breakables:GetDescendants()) do
+        pcall(optimizeInstance, d)
+    end
+    Bind(breakables.DescendantAdded, function(d)
+        if Config.Running then task.defer(optimizeInstance, d) end
+    end)
+end
+
+local function RunInitialWorkspaceOptimization()
+    ApplyEngineAndPotatoMode()
+    OptimizeBreakableFolder()
+
+    task.spawn(function()
+        local desc = Workspace:GetDescendants()
+        for i = 1, #desc do
+            if not Config.Running then break end
+            pcall(optimizeInstance, desc[i])
+            if i % 500 == 0 then task.wait() end
+        end
+    end)
+
+    local pendingQueue = {}
+    Bind(Workspace.DescendantAdded, function(inst)
+        table.insert(pendingQueue, inst)
+    end)
+
+    task.spawn(function()
+        while Config.Running do
+            task.wait(0.3)
+            local count = #pendingQueue
+            if count > 0 then
+                local batch = table.move(pendingQueue, 1, count, 1, table.create(count))
+                table.clear(pendingQueue)
+                for i = 1, count do
+                    pcall(optimizeInstance, batch[i])
+                    if i % 400 == 0 then task.wait() end
+                end
+            end
+        end
+    end)
+end
+
+local THINGS_BLOAT_FOLDERS = {
+    "RenderedEggs", "CustomEggs", "VFX", "Booths", "Flags",
+    "Hoverboards", "RandomEvents", "Shinies", "Ultimates",
+    "TowerDefenseMaps", "TowerDefenseEnemies", "TowerDefenseTowers", "TowerDefenseProjectiles",
+    "FarmEggs", "EventFishingSpots", "EventFishingPOIs", "Boats", "Ski Chairs",
+}
+
+local function clearChildren(parent)
+    if not parent then return end
+    for _, child in ipairs(parent:GetChildren()) do
+        pcall(child.Destroy, child)
+    end
+end
+
+local function stepOptimizationCleanup()
+    clearChildren(Workspace:FindFirstChild("__DEBRIS"))
+
+    for _, plr in ipairs(Players:GetPlayers()) do
+        if plr ~= LocalPlayer and plr.Character then
+            for _, desc in ipairs(plr.Character:GetDescendants()) do
+                if desc:IsA("BasePart") then
+                    desc.LocalTransparencyModifier = 1
+                    desc.CastShadow = false
+                elseif desc:IsA("Decal") or desc:IsA("Texture") then
+                    desc.Transparency = 1
+                elseif desc:IsA("Accessory") or desc:IsA("Clothing") or desc:IsA("ShirtGraphic") or desc:IsA("CharacterMesh") or desc:IsA("BillboardGui") then
+                    pcall(desc.Destroy, desc)
+                elseif EFFECT_CLASSES[desc.ClassName] then
+                    desc.Enabled = false
+                end
+            end
+        end
+    end
+
+    local things = Workspace:FindFirstChild("__THINGS")
+    if things then
+        for _, folderName in ipairs(THINGS_BLOAT_FOLDERS) do
+            clearChildren(things:FindFirstChild(folderName))
+        end
+    end
+
+    for _, name in ipairs({ "GREYBOX_WIP", "PSX Hall", "PSX Portal" }) do
+        local obj = Workspace:FindFirstChild(name)
+        if obj then pcall(obj.Destroy, obj) end
+    end
+end
+
+local function InstallOrbRenderStub()
+    local OrbClass = Modules.OrbClass
+    if not Config.HideOrbAndLootbag or type(OrbClass) ~= "table" then return end
+    if rawget(OrbClass, "__orbHideStub") then return end
+
+    local dummyFn = function() end
+    local mt = {
+        __index = {
+            RenderStepped = function(self)
+                if self._destroyed then return false end
+                self._collected = true
+                return false
+            end,
+            Destroy = function(self) self._destroyed = true end,
+            RenderParticles = dummyFn,
+            Combine = function() return false end,
+            Collect = function(self) self._collected = true end,
+        },
+    }
+
+    local function stubNew(id)
+        return setmetatable({ _id = id, _destroyed = false, _collected = true, _combinedIds = {} }, mt)
+    end
+
+    pcall(function()
+        if type(hookfunction) == "function" and type(OrbClass.new) == "function" then
+            hookfunction(OrbClass.new, stubNew)
+        else
+            local setro = env.setreadonly or setreadonly
+            if type(setro) == "function" then pcall(setro, OrbClass, false) end
+            OrbClass.new = stubNew
+        end
+        rawset(OrbClass, "__orbHideStub", true)
+    end)
+end
+
+local function FireCollectOrbs(ids)
+    if #ids == 0 then return end
+    local r = NetworkFolder and NetworkFolder:FindFirstChild("Orbs: Collect")
+    if r and r:IsA("RemoteEvent") then
+        pcall(r.FireServer, r, ids)
+    end
+end
+
+local function SetupOrbLootbagSystem()
+    InstallOrbRenderStub()
+
+    if Modules.Network and type(Modules.Network.Fired) == "function" then
+        local okSig, sig = pcall(Modules.Network.Fired, "Orbs: Create")
+        if okSig and sig then
+            Bind(sig, function(infoTable)
+                if not Config.Running or not Config.AutoCollectOrb or type(infoTable) ~= "table" then return end
+                local ids = {}
+                for k, v in pairs(infoTable) do
+                    local id = (type(v) == "table" and tonumber(v.id or v.uid)) or tonumber(v) or tonumber(k)
+                    if id then table.insert(ids, id) end
+                end
+                FireCollectOrbs(ids)
+            end)
+        end
+    end
+
+    local things = Workspace:FindFirstChild("__THINGS")
+    for _, folderName in ipairs({ "Orbs", "Lootbags" }) do
+        local folder = things and things:FindFirstChild(folderName)
+        if folder then
+            Bind(folder.ChildAdded, function(obj)
+                if not Config.Running or not obj then return end
+                if Config.HideOrbAndLootbag then
+                    task.defer(function()
+                        if obj and obj.Parent then pcall(obj.Destroy, obj) end
+                    end)
+                end
+            end)
+        end
+    end
+end
+
+local function SweepOrbsAndLootbags()
+    local things = Workspace:FindFirstChild("__THINGS")
+    if not things then return end
+    for _, folderName in ipairs({ "Orbs", "Lootbags" }) do
+        local folder = things:FindFirstChild(folderName)
+        if folder then
+            local children = folder:GetChildren()
+            if #children > 0 then
+                if Config.AutoCollectOrb then
+                    local ids = {}
+                    for _, o in ipairs(children) do
+                        local idNum = tonumber(o.Name) or tonumber(o:GetAttribute("OrbID")) or tonumber(o:GetAttribute("id"))
+                        if idNum then table.insert(ids, idNum) end
+                    end
+                    FireCollectOrbs(ids)
+                end
+                if Config.HideOrbAndLootbag then
+                    for _, o in ipairs(children) do pcall(o.Destroy, o) end
+                end
+            end
+        end
+    end
+end
+
+-- ============================================================================
+-- PHẦN 3: SỰ KIỆN SQUISHY TRADING (11 TÍNH NĂNG + WEBHOOK)
+-- ============================================================================
+local function InvokeRemote(name, ...)
+    local r = NetworkFolder and NetworkFolder:FindFirstChild(name)
+    if r and r:IsA("RemoteFunction") then
+        return pcall(r.InvokeServer, r, ...)
+    end
+    return false, nil
+end
+
+local function FireRemote(name, ...)
+    local r = NetworkFolder and NetworkFolder:FindFirstChild(name)
+    if r and r:IsA("RemoteEvent") then
+        return pcall(r.FireServer, r, ...)
+    end
+    return false
+end
+
+local function GetHRP()
+    local char = LocalPlayer.Character
+    return char and (char.PrimaryPart or char:FindFirstChild("HumanoidRootPart"))
+end
+
+local function TeleportToCF(cf)
+    local hrp = GetHRP()
+    if not hrp or typeof(cf) ~= "CFrame" then return false end
+    pcall(function()
+        hrp.AssemblyLinearVelocity = Vector3.zero
+        hrp.AssemblyAngularVelocity = Vector3.zero
+    end)
+    hrp.CFrame = cf
+    return true
+end
+
+local function GetSaveData()
+    if not Modules.Save or type(Modules.Save.Get) ~= "function" then return nil end
+    local ok, data = pcall(Modules.Save.Get)
+    return (ok and type(data) == "table") and data or nil
+end
+
+local function GetMyPlotInfo()
+    local cp = Modules.ClientPlot
+    if type(cp) == "table" then
+        local plot = nil
+        if type(cp.GetLocal) == "function" then
+            local ok, p = pcall(cp.GetLocal, "MysteryStore")
+            if ok and p then plot = p end
+        end
+        if not plot and type(cp.GetByPlayer) == "function" then
+            local ok, p = pcall(cp.GetByPlayer, LocalPlayer)
+            if ok and p then plot = p end
+        end
+        if plot then
+            local model = (type(plot.GetModel) == "function" and plot:GetModel()) or plot.Model or plot.model
+            local pid = plot.Id or plot.id or (typeof(model) == "Instance" and tonumber(model.Name))
+            if pid then return plot, model, pid end
+        end
+    end
+
+    local things = Workspace:FindFirstChild("__THINGS")
+    local plots = things and things:FindFirstChild("Plots")
+    if plots then
+        local myTag = "MysteryStoreBase_" .. tostring(LocalPlayer.UserId)
+        for _, m in ipairs(plots:GetChildren()) do
+            if m:FindFirstChild(myTag, true) then
+                return nil, m, tonumber(m.Name)
+            end
+        end
+    end
+    return nil, nil, nil
+end
+
+local function IsInMysteryStore()
+    if Modules.InstancingCmds and type(Modules.InstancingCmds.IsInInstance) == "function" then
+        local ok, inInst = pcall(Modules.InstancingCmds.IsInInstance, "MysteryStore")
+        if ok then return inInst == true end
+    end
+    local things = Workspace:FindFirstChild("__THINGS")
+    local active = things and things:FindFirstChild("__INSTANCE_CONTAINER") and things.__INSTANCE_CONTAINER:FindFirstChild("Active")
+    return active and active:FindFirstChild("MysteryStore") ~= nil
+end
+
+local function StepJoinEvent()
+    if not Config.AutoJoinEvent or IsInMysteryStore() then return end
+    if Modules.InstancingCmds and type(Modules.InstancingCmds.Enter) == "function" then
+        if pcall(Modules.InstancingCmds.Enter, "MysteryStore") then return end
+    end
+    local things = Workspace:FindFirstChild("__THINGS")
+    local enterTp = things and things:FindFirstChild("Instances")
+        and things.Instances:FindFirstChild("MysteryStore")
+        and things.Instances.MysteryStore:FindFirstChild("Teleports")
+        and things.Instances.MysteryStore.Teleports:FindFirstChild("Enter")
+    if enterTp then
+        local cf = enterTp:IsA("BasePart") and enterTp.CFrame or enterTp:GetPivot()
+        TeleportToCF(cf + Vector3.new(0, 3, 0))
+    end
+end
+
+local function FindMysteryBreakZoneCF()
+    local things = Workspace:FindFirstChild("__THINGS")
+    if not things then return nil end
+    local msActive = things:FindFirstChild("__INSTANCE_CONTAINER")
+        and things.__INSTANCE_CONTAINER:FindFirstChild("Active")
+        and things.__INSTANCE_CONTAINER.Active:FindFirstChild("MysteryStore")
+    if msActive then
+        for _, d in ipairs(msActive:GetDescendants()) do
+            if d:IsA("BasePart") and string.find(d.Name:lower(), "break", 1, true) then
+                return CFrame.new(d.Position + Vector3.new(0, 4, 0))
+            end
+        end
+    end
+    local fakeZones = things:FindFirstChild("__FAKE_INSTANCE_BREAK_ZONES")
+    if fakeZones then
+        for _, d in ipairs(fakeZones:GetDescendants()) do
+            if d:IsA("BasePart") then return CFrame.new(d.Position + Vector3.new(0, 4, 0)) end
+        end
+    end
+    return nil
+end
+
+local function StepAutoFarm()
+    if not Config.AutoFarm or not IsInMysteryStore() then return end
+    local af = Modules.AutoFarmCmds
+    if af and type(af.IsEnabled) == "function" and af.IsEnabled() then return end
+
+    local bzCF = FindMysteryBreakZoneCF()
+    if bzCF then
+        TeleportToCF(bzCF)
+        task.wait(0.25)
+    end
+    if af and type(af.Enable) == "function" then
+        pcall(af.Enable)
+    else
+        InvokeRemote("AutoFarm_Enable")
+    end
+end
+
+local function StepStayStockPad()
+    if not Config.AutoStayStockPad or not IsInMysteryStore() then return end
+    if Config.AutoFarm and Modules.AutoFarmCmds and type(Modules.AutoFarmCmds.IsEnabled) == "function" then
+        if not Modules.AutoFarmCmds.IsEnabled() then return end
+    end
+
+    local _, plotModel = GetMyPlotInfo()
+    local pad = plotModel and plotModel:FindFirstChild("StockPad", true)
+    local hrp = GetHRP()
+    if not pad or not pad:IsA("BasePart") or not hrp then return end
+
+    if (hrp.Position - pad.Position).Magnitude > (Config.StockPadMaxDist or 4) then
+        TeleportToCF(CFrame.new(pad.Position + Vector3.new(0, 3, 0)))
+    end
+end
+
+local function StepUpgradeLevel()
+    if not Config.AutoUpgradeLevel or not IsInMysteryStore() then return end
+    local plot, _, plotId = GetMyPlotInfo()
+    if not plotId then return end
+
+    local curLevel = 1
+    if plot and type(plot.Save) == "function" then
+        local okL, lvl = pcall(plot.Save, plot, "Level")
+        if okL and type(lvl) == "number" then curLevel = lvl end
+    end
+    if curLevel >= (Config.MaxStoreLevel or 5) then return end
+
+    InvokeRemote("Plots_Invoke", plotId, "GL_Ascend", curLevel + 1)
+end
+
+local approachedUpgradeMachine = false
+local function StepUpgradeRegister()
+    if not Config.AutoUpgradeRegister or not IsInMysteryStore() then return end
+    if not approachedUpgradeMachine then
+        approachedUpgradeMachine = true
+        FireRemote("Machines: Mark Approached", "MysteryStoreUpgradeMachine")
+        task.wait(0.1)
+    end
+    for _, upgId in ipairs(Config.RegisterUpgradeIds) do
+        InvokeRemote("EventUpgrades: Purchase", upgId)
+        task.wait(0.08)
+    end
+end
+
+local function GetDecorMerchantSeed()
+    local dir = Modules.DecorMerchantDir
+    if type(dir) == "table" and type(dir.GetSeed) == "function" then
+        local ok, s = pcall(dir.GetSeed, LocalPlayer)
+        if ok and type(s) == "number" then return s end
+    end
+    local okT, t = pcall(Workspace.GetServerTimeNow, Workspace)
+    return math.floor(((okT and type(t) == "number") and t or os.time()) / 600)
+end
+
+local function StepBuyDecorMerchant()
+    if not Config.AutoBuyDecorMerchant or not IsInMysteryStore() then return end
+    local seed = GetDecorMerchantSeed()
+    for slot = 1, 4 do
+        for _ = 1, 3 do
+            local ok, res = InvokeRemote("Merchant_RequestPurchase", "MysteryStoreDecorMerchant", slot, false, seed)
+            if not (ok and res == true) then break end
+            task.wait(0.08)
+        end
+        task.wait(0.05)
+    end
+end
+
+local DecorRank = {
+    ["MysteryStore Decor Mythical 1"] = 5,
+    ["MysteryStore Decor Legendary 1"] = 4,
+    ["MysteryStore Decor Epic 1"] = 3,
+    ["MysteryStore Decor Rare 1"] = 2,
+    ["MysteryStore Decor Basic 1"] = 1,
+}
+
+local function GetUnlockedPlinthCount(plot)
+    local md = Modules.MysteryStoreDecor
+    if type(md) == "table" and plot and type(md.Level) == "function" and type(md.PlinthCount) == "function" then
+        local okL, lvl = pcall(md.Level, plot)
+        if okL and type(lvl) == "number" then
+            local okC, cnt = pcall(md.PlinthCount, lvl)
+            if okC and type(cnt) == "number" and cnt >= 1 then return cnt end
+        end
+    end
+    return Config.MaxPlinthSlots or 12
+end
+
+local function StepEquipBestDecor()
+    if not Config.AutoEquipBestDecor or not IsInMysteryStore() then return end
+    local saveData = GetSaveData()
+    local miscInv = saveData and saveData.Inventory and saveData.Inventory.Misc
+    if type(miscInv) ~= "table" then return end
+
+    local available = {}
+    for _, item in pairs(miscInv) do
+        if type(item) == "table" and type(item.id) == "string" and string.find(item.id, "MysteryStore Decor", 1, true) then
+            local amt = math.max(1, math.floor(tonumber(item._am) or 1))
+            local rank = DecorRank[item.id] or 0
+            for _ = 1, math.min(amt, Config.MaxPlinthSlots) do
+                table.insert(available, { id = item.id, rank = rank })
+            end
+        end
+    end
+    if #available == 0 then return end
+
+    table.sort(available, function(a, b) return a.rank > b.rank end)
+
+    local plot, _, plotId = GetMyPlotInfo()
+    if not plotId then return end
+
+    local maxSlots = GetUnlockedPlinthCount(plot)
+    local placedMap = {}
+    if Modules.MysteryStoreDecor and type(Modules.MysteryStoreDecor.Placed) == "function" and plot then
+        local okP, pl = pcall(Modules.MysteryStoreDecor.Placed, plot)
+        if okP and type(pl) == "table" then placedMap = pl end
+    elseif plot and type(plot.Save) == "function" then
+        local okP, pl = pcall(plot.Save, plot, "Plinths")
+        if okP and type(pl) == "table" then placedMap = pl end
+    end
+
+    local function GetPlacedId(slot)
+        local v = placedMap[slot] or placedMap[tostring(slot)]
+        if type(v) == "table" then return v.id or v.Id end
+        return type(v) == "string" and v or nil
+    end
+
+    local idx = 1
+    for slot = 1, maxSlots do
+        if idx > #available then break end
+        if GetPlacedId(slot) == nil then
+            local ok, res = InvokeRemote("Plots_Invoke", plotId, "DP_Arrange", slot, available[idx].id)
+            if ok and res == true then
+                placedMap[slot] = available[idx].id
+                idx += 1
+            end
+            task.wait(0.08)
+        end
+    end
+
+    while idx <= #available do
+        local bestAvail = available[idx]
+        local worstSlot, worstRank = nil, bestAvail.rank
+        for slot = 1, maxSlots do
+            local curId = GetPlacedId(slot)
+            if curId then
+                local curRank = DecorRank[curId] or 0
+                if curRank < worstRank then
+                    worstRank = curRank
+                    worstSlot = slot
+                end
+            end
+        end
+        if not worstSlot then break end
+
+        InvokeRemote("Plots_Invoke", plotId, "DP_Arrange", worstSlot)
+        task.wait(0.06)
+        local ok, res = InvokeRemote("Plots_Invoke", plotId, "DP_Arrange", worstSlot, bestAvail.id)
+        if ok and res == true then
+            placedMap[worstSlot] = bestAvail.id
+        end
+        idx += 1
+        task.wait(0.08)
+    end
+end
+
+local function StepUnlockBoxes()
+    if not Config.AutoUnlockBoxes or not IsInMysteryStore() then return end
+    local _, _, plotId = GetMyPlotInfo()
+    if not plotId then return end
+
+    local saveData = GetSaveData()
+    local msSave = saveData and (saveData.MysteryStore or (saveData.Instances and saveData.Instances.MysteryStore))
+    local boxLocks = type(msSave) == "table" and msSave.BoxLocks or nil
+
+    for _, tier in ipairs(Config.UnlockTiers) do
+        local isLocked = true
+        if Modules.MysteryStoreTypes and type(Modules.MysteryStoreTypes.BoxLocked) == "function" and type(boxLocks) == "table" then
+            local okL, locked = pcall(Modules.MysteryStoreTypes.BoxLocked, boxLocks, tier)
+            if okL then isLocked = (locked == true) end
+        end
+        if isLocked then
+            InvokeRemote("Plots_Invoke", plotId, "BX_Hold", tier, false)
+            task.wait(0.08)
+        end
+    end
+end
+
+local function GetCombineRatio(tier)
+    if Modules.MysteryStoreCombine and type(Modules.MysteryStoreCombine.Ratio) == "function" then
+        local ok, r = pcall(Modules.MysteryStoreCombine.Ratio, tier)
+        if ok and type(r) == "number" and r >= 1 then return math.floor(r) end
+    end
+    return 5
+end
+
+local function StepCombineBoxes()
+    if not Config.AutoCombineBoxes or not IsInMysteryStore() then return end
+    local _, _, plotId = GetMyPlotInfo()
+    if not plotId then return end
+
+    local saveData = GetSaveData()
+    local inv = saveData and saveData.Inventory
+    if type(inv) ~= "table" then return end
+
+    for tier = 1, (Config.CombineMaxTier or 4) do
+        local boxId = "MysteryStore Box " .. tostring(tier)
+        local ratio = GetCombineRatio(tier)
+        if ratio >= 1 then
+            for _, cat in ipairs({ "Lootbox", "Misc" }) do
+                local tbl = inv[cat]
+                if type(tbl) == "table" then
+                    for uid, item in pairs(tbl) do
+                        if type(item) == "table" and item.id == boxId then
+                            local amt = math.max(1, math.floor(tonumber(item._am) or 1))
+                            local sets = math.min(math.floor(amt / ratio), 1000)
+                            if sets >= 1 then
+                                FireRemote("Machines: Mark Approached", "MysteryStoreCombineMachine")
+                                InvokeRemote("Plots_Invoke", plotId, "BX_Merge", tostring(uid), sets)
+                                task.wait(0.12)
+                            end
+                        end
+                    end
+                end
+            end
+        end
+    end
+end
+
+local function StepOpenSquishyGift()
+    if not Config.AutoOpenSquishyGift then return end
+    local saveData = GetSaveData()
+    local inv = saveData and saveData.Inventory
+    if type(inv) ~= "table" then return end
+
+    for _, cat in ipairs({ "Lootbox", "Misc" }) do
+        local tbl = inv[cat]
+        if type(tbl) == "table" then
+            for uid, item in pairs(tbl) do
+                if type(item) == "table" and item.id == "Squishy Gift" then
+                    local amt = math.max(1, math.floor(tonumber(item._am) or 1))
+                    local openAmt = math.min(amt, Config.OpenGiftBatch or 10)
+                    InvokeRemote("KX_Release", tostring(uid), openAmt, nil)
+                    return
+                end
+            end
+        end
+    end
+end
+
+local function StepUseBoosts()
+    if not Config.AutoUseBoosts then return end
+    local saveData = GetSaveData()
+    local consInv = saveData and saveData.Inventory and saveData.Inventory.Consumable
+    if type(consInv) ~= "table" then return end
+
+    local wantedTiers = {}
+    for _, t in ipairs(Config.BoostTiers) do wantedTiers[t] = true end
+
+    for uid, item in pairs(consInv) do
+        if type(item) == "table" and Config.BoostIds[item.id] then
+            local tier = tonumber(item.tn) or tonumber(item.Tier) or 1
+            if wantedTiers[tier] then
+                InvokeRemote("Consumables_Consume", tostring(uid), 1)
+                task.wait(0.15)
+            end
+        end
+    end
+end
+
+local function GetHttpRequestFunc()
+    return (type(http_request) == "function" and http_request)
+        or (type(request) == "function" and request)
+        or (syn and type(syn.request) == "function" and syn.request)
+        or (fluxus and type(fluxus.request) == "function" and fluxus.request)
+        or (http and type(http.request) == "function" and http.request)
+end
+
+local function GetSpecialPetTier(petId)
+    if type(petId) ~= "string" then return nil end
+    local dirInfo = type(Modules.DirectoryPets) == "table" and Modules.DirectoryPets[petId] or nil
+    if type(dirInfo) == "table" then
+        if dirInfo.gargantuan then return "GARGANTUAN", 16724787 end
+        if dirInfo.titanic then return "TITANIC", 16750848 end
+        if dirInfo.huge then return "HUGE", 3447003 end
+    end
+    local lower = petId:lower()
+    if string.sub(lower, 1, 11) == "gargantuan " then return "GARGANTUAN", 16724787 end
+    if string.sub(lower, 1, 8) == "titanic " then return "TITANIC", 16750848 end
+    if string.sub(lower, 1, 5) == "huge " then return "HUGE", 3447003 end
+    return nil
+end
+
+local function FormatPetVariant(item)
+    local tags = {}
+    if item.sh == true then table.insert(tags, "Shiny") end
+    if item.pt == 1 then
+        table.insert(tags, "Golden")
+    elseif item.pt == 2 then
+        table.insert(tags, "Rainbow")
+    end
+    return #tags > 0 and ("[" .. table.concat(tags, " ") .. "] ") or ""
+end
+
+local function SendPetWebhook(tierName, colorInt, petDisplay)
+    if not Config.EnableWebhook or type(Config.WebhookUrl) ~= "string" or Config.WebhookUrl == "" then return end
+    if string.find(Config.WebhookUrl, "DÁN_LINK", 1, true) then return end
+
+    local reqFn = GetHttpRequestFunc()
+    if not reqFn then return end
+
+    local lb = GetLeaderboardData()
+    local rankStr = lb.rank and ("#" .. FormatCommas(lb.rank)) or "Unranked"
+    local scoreStr = FormatCommas(lb.score)
+
+    local payload = {
+        content = Config.WebhookPingEveryone and "@everyone" or nil,
+        embeds = {
+            {
+                title = ("🎉 NHẬN ĐƯỢC %s PET!"):format(tierName),
+                color = colorInt,
+                fields = {
+                    { name = "Người chơi", value = LocalPlayer.Name, inline = true },
+                    { name = "Pet", value = petDisplay, inline = true },
+                    { name = "Top Seller", value = ("%s | %s"):format(rankStr, scoreStr), inline = false },
+                },
+                footer = { text = "PS99 Squishy Trading" },
+                timestamp = os.date("!%Y-%m-%dT%H:%M:%SZ"),
+            },
+        },
+    }
+
+    pcall(reqFn, {
+        Url = Config.WebhookUrl,
+        Method = "POST",
+        Headers = { ["Content-Type"] = "application/json" },
+        Body = HttpService:JSONEncode(payload),
+    })
+end
+
+local KnownPetUIDs, PetSnapshotReady = {}, false
+local function StepCheckNewSpecialPets()
+    if not Config.EnableWebhook then return end
+    local saveData = GetSaveData()
+    local petInv = saveData and saveData.Inventory and saveData.Inventory.Pet
+    if type(petInv) ~= "table" then return end
+
+    if not PetSnapshotReady then
+        for uid in pairs(petInv) do KnownPetUIDs[tostring(uid)] = true end
+        PetSnapshotReady = true
+        return
+    end
+
+    for uid, item in pairs(petInv) do
+        local uidStr = tostring(uid)
+        if not KnownPetUIDs[uidStr] then
+            KnownPetUIDs[uidStr] = true
+            if type(item) == "table" and type(item.id) == "string" then
+                local tierName, colorInt = GetSpecialPetTier(item.id)
+                if tierName then
+                    local fullName = FormatPetVariant(item) .. item.id
+                    task.spawn(SendPetWebhook, tierName, colorInt, fullName)
+                end
+            end
+        end
+    end
+end
+
+-- ============================================================================
+-- KHỞI CHẠY TUẦN TỰ: TỐI ƯU XONG -> ĐỢI 5S -> TIẾN VÀO FARM
+-- ============================================================================
+RunInitialWorkspaceOptimization()
+SetupOrbLootbagSystem()
+stepOptimizationCleanup()
+SweepOrbsAndLootbags()
+
+task.spawn(function()
+    while Config.Running do
+        pcall(SweepOrbsAndLootbags)
+        task.wait(Config.OrbSweepInterval or 0.5)
+    end
+end)
+
+task.spawn(function()
+    while Config.Running do
+        pcall(stepOptimizationCleanup)
+        pcall(collectgarbage, "collect")
+        task.wait(3)
+    end
+end)
+
+task.wait(Config.DelayBeforeEnterEvent or 5.0)
+if not Config.Running then return end
+
+pcall(StepJoinEvent)
+
+task.spawn(function() while Config.Running do pcall(StepJoinEvent); task.wait(Config.JoinCheckInterval) end end)
+task.spawn(function() while Config.Running do pcall(StepAutoFarm); task.wait(Config.AutoFarmInterval) end end)
+task.spawn(function() while Config.Running do pcall(StepStayStockPad); task.wait(Config.StockPadInterval) end end)
+task.spawn(function() while Config.Running do pcall(StepUpgradeLevel); task.wait(Config.UpgradeLevelInterval) end end)
+task.spawn(function() while Config.Running do pcall(StepUpgradeRegister); task.wait(Config.UpgradeRegisterInterval) end end)
+task.spawn(function() while Config.Running do pcall(StepBuyDecorMerchant); task.wait(Config.BuyDecorInterval) end end)
+task.spawn(function() while Config.Running do pcall(StepEquipBestDecor); task.wait(Config.EquipDecorInterval) end end)
+task.spawn(function() while Config.Running do pcall(StepUnlockBoxes); task.wait(Config.UnlockBoxesInterval) end end)
+task.spawn(function() while Config.Running do pcall(StepCombineBoxes); task.wait(Config.CombineBoxesInterval) end end)
+task.spawn(function() while Config.Running do pcall(StepOpenSquishyGift); task.wait(Config.OpenGiftInterval) end end)
+task.spawn(function() while Config.Running do pcall(StepUseBoosts); task.wait(Config.BoostInterval) end end)
+task.spawn(function() while Config.Running do pcall(StepCheckNewSpecialPets); task.wait(Config.WebhookCheckInterval) end end)
